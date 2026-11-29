@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import {
   ArrowRight,
@@ -12,6 +12,10 @@ import {
 import { EXPERIENCE_ITEMS, type ExperienceItem } from "@/data/experience";
 import SectionHeading from "@/components/SectionHeading";
 import ExperienceDetailsDialog from "@/components/ExperienceDetailsDialog";
+
+interface ExperienceSectionProps {
+  experiences?: typeof EXPERIENCE_ITEMS;
+}
 
 function ExperienceLogo({ experience }: { experience: ExperienceItem }) {
   const [unavailable, setUnavailable] = useState(false);
@@ -37,10 +41,11 @@ function ExperienceLogo({ experience }: { experience: ExperienceItem }) {
   );
 }
 
-export default function ExperienceSection() {
+export default function ExperienceSection({ experiences = EXPERIENCE_ITEMS }: ExperienceSectionProps) {
   const reduceMotion = useReducedMotion();
   const [selectedExperience, setSelectedExperience] =
     useState<ExperienceItem | null>(null);
+  const detailsTriggerRef = useRef<HTMLButtonElement | null>(null);
 
   return (
     <section
@@ -62,7 +67,7 @@ export default function ExperienceSection() {
         </motion.div>
 
         <div className="space-y-4">
-          {EXPERIENCE_ITEMS.map((experience, index) => (
+          {experiences.map((experience, index) => (
             <motion.article
               key={experience.id}
               initial={
@@ -95,7 +100,10 @@ export default function ExperienceSection() {
                     </div>
                     <button
                       type="button"
-                      onClick={() => setSelectedExperience(experience)}
+                      onClick={(event) => {
+                        detailsTriggerRef.current = event.currentTarget;
+                        setSelectedExperience(experience);
+                      }}
                       className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 self-start rounded-lg border border-accent-500/40 px-4 py-2 text-base font-semibold text-accent-700 transition hover:border-accent-500 hover:bg-accent-500/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 dark:text-accent-300"
                     >
                       View Details
@@ -141,6 +149,7 @@ export default function ExperienceSection() {
       <ExperienceDetailsDialog
         experience={selectedExperience}
         onClose={() => setSelectedExperience(null)}
+        onExitComplete={() => detailsTriggerRef.current?.focus()}
       />
     </section>
   );

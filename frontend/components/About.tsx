@@ -18,7 +18,11 @@ import {
 
 const ICONS = [ShieldCheck, PanelsTopLeft, Lightbulb];
 
-export default function About() {
+interface AboutProps {
+  profile?: typeof PROFILE_DATA;
+}
+
+export default function About({ profile = PROFILE_DATA }: AboutProps) {
   const reduceMotion = useReducedMotion();
 
   return (
@@ -40,7 +44,7 @@ export default function About() {
           <SectionHeading
             eyebrow="A little about my background"
             title="About Me"
-            description={PROFILE_DATA.aboutBio}
+            description={profile.aboutBio}
             descriptionClassName="text-[1.0625rem] sm:text-[1.125rem] lg:text-[1.1875rem]"
           />
         </motion.div>

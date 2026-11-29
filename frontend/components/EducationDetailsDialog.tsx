@@ -23,6 +23,7 @@ import {
   X,
   ZoomIn,
 } from "lucide-react";
+import HorizontalCarousel from "@/components/HorizontalCarousel";
 import {
   EDUCATION_GROWTH_SUMMARY,
   EDUCATION_PILLARS,
@@ -86,21 +87,23 @@ function EducationMediaCard({
   const [unavailable, setUnavailable] = useState(false);
   const Icon = media.kind === "document" ? FileText : FileImage;
   const canPreview = Boolean(media.src) && !unavailable;
+  const isPdf = Boolean(media.src && /\.pdf(?:$|[?#])/i.test(media.src));
 
   return (
     <button
       type="button"
       onClick={(event) => onPreview(media, event.currentTarget)}
       disabled={!canPreview}
-      className="group overflow-hidden rounded-2xl border border-line bg-surface text-left transition hover:border-accent-500/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-400 disabled:cursor-not-allowed"
+      className="group w-full overflow-hidden rounded-2xl border border-line bg-surface text-left transition hover:border-accent-500/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-400 disabled:cursor-not-allowed"
       aria-label={`Preview ${media.title}`}
     >
       <div className="relative flex aspect-[4/3] items-center justify-center overflow-hidden bg-slate-950/5 dark:bg-black/20">
-        {media.src && !unavailable ? (
+        {media.src && !unavailable && !isPdf ? (
           <Image
             src={media.src}
             alt={media.alt}
             fill
+            unoptimized
             sizes="(min-width: 1024px) 25vw, (min-width: 640px) 40vw, 90vw"
             className={
               media.kind === "document"
@@ -112,7 +115,11 @@ function EducationMediaCard({
         ) : (
           <span className="flex flex-col items-center gap-2 px-4 text-center text-slate-500 dark:text-slate-400">
             <Icon aria-hidden="true" className="h-8 w-8 text-accent-400" />
-            <span className="text-sm">Add {media.filename} to enable preview</span>
+            <span className="text-sm">
+              {isPdf
+                ? "PDF document · select to preview"
+                : `Add ${media.filename} to enable preview`}
+            </span>
           </span>
         )}
         {canPreview && (
@@ -150,6 +157,8 @@ export default function EducationDetailsDialog({
   const selectedMediaRef = useRef<EducationMediaItem | null>(null);
   const portalRoot =
     typeof document === "undefined" ? null : document.body;
+  const academicMedia =
+    education.academicMedia ?? UNIVERSITY_ACADEMIC_MEDIA;
 
   useEffect(() => {
     if (!open) return;
@@ -483,15 +492,20 @@ export default function EducationDetailsDialog({
                     </p>
                   </div>
 
-                  {UNIVERSITY_ACADEMIC_MEDIA.length > 0 ? (
-                    <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                      {UNIVERSITY_ACADEMIC_MEDIA.map((media) => (
-                        <EducationMediaCard
-                          key={media.id}
-                          media={media}
-                          onPreview={openPreview}
-                        />
-                      ))}
+                  {academicMedia.length > 0 ? (
+                    <div className="mt-4">
+                      <HorizontalCarousel
+                        label="University academic media"
+                        items={academicMedia.map((media) => ({
+                          id: media.id,
+                          content: (
+                            <EducationMediaCard
+                              media={media}
+                              onPreview={openPreview}
+                            />
+                          ),
+                        }))}
+                      />
                     </div>
                   ) : (
                     <div className="mt-4 flex flex-col items-center rounded-2xl border border-dashed border-accent-500/35 bg-surface/70 px-5 py-8 text-center">
@@ -503,9 +517,8 @@ export default function EducationDetailsDialog({
                         No academic photos or documents added yet
                       </p>
                       <p className="mt-1 max-w-xl text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-                        Add image entries to UNIVERSITY_ACADEMIC_MEDIA in
-                        portfolio.ts and place their files in the public folder
-                        to enable previews.
+                        Add academic photos or documents from the admin
+                        dashboard to enable previews here.
                       </p>
                     </div>
                   )}
@@ -567,11 +580,19 @@ export default function EducationDetailsDialog({
                 </button>
               </div>
               <div className="relative min-h-0 flex-1">
-                {selectedMedia.src ? (
+                {selectedMedia.src &&
+                /\.pdf(?:$|[?#])/i.test(selectedMedia.src) ? (
+                  <iframe
+                    src={selectedMedia.src}
+                    title={`${selectedMedia.title} document preview`}
+                    className="h-full min-h-64 w-full border-0 bg-white"
+                  />
+                ) : selectedMedia.src ? (
                   <Image
                     src={selectedMedia.src}
                     alt={selectedMedia.alt}
                     fill
+                    unoptimized
                     sizes="100vw"
                     className={
                       selectedMedia.kind === "document"
@@ -587,8 +608,8 @@ export default function EducationDetailsDialog({
                     />
                     <p className="font-semibold">{selectedMedia.title}</p>
                     <p className="text-sm text-muted-foreground">
-                      Add {selectedMedia.filename} under public/assets and set
-                      its src in the education media config to preview it.
+                      Upload this education media item from the admin
+                      dashboard to enable its preview.
                     </p>
                   </div>
                 )}

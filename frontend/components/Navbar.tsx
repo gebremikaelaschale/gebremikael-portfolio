@@ -10,8 +10,11 @@ import {
 import { Code2, Download, Menu, Moon, Sun, X } from "lucide-react";
 import { NAV_LINKS, PROFILE_DATA } from "@/data/portfolio";
 
+interface NavbarProps {
+  profile?: typeof PROFILE_DATA;
+}
+
 const NAV_EASE = [0.22, 1, 0.36, 1] as const;
-const CV_HREF = PROFILE_DATA.cvPath;
 
 type Theme = "dark" | "light";
 
@@ -48,8 +51,9 @@ function ThemeToggleButton({
   );
 }
 
-export default function Navbar() {
+export default function Navbar({ profile = PROFILE_DATA }: NavbarProps) {
   const reduceMotion = useReducedMotion();
+  const CV_HREF = profile.cvPath;
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeHref, setActiveHref] = useState("#home");
   const mobileMenuButtonRef = useRef<HTMLButtonElement>(null);

@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { Send } from "lucide-react";
 import ContactIcon from "@/components/ContactIcon";
-import { CONTACT_ITEMS, PROFILE_DATA, type ContactItem } from "@/data/portfolio";
+import { CONTACT_ITEMS, type ContactItem } from "@/data/portfolio";
 import SectionHeading from "@/components/SectionHeading";
 
 interface FormState {
@@ -64,6 +64,7 @@ export default function ContactSection() {
   const [formData, setFormData] = useState<FormState>(INITIAL_FORM);
   const [errors, setErrors] = useState<FormErrors>({});
   const [notice, setNotice] = useState<FormNotice | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
   const handleChange = (
     event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
@@ -77,8 +78,9 @@ export default function ContactSection() {
     setNotice(null);
   };
 
-  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (submitting) return;
 
     const validationErrors = validateForm(formData);
     setErrors(validationErrors);
@@ -95,15 +97,35 @@ export default function ContactSection() {
     const email = formData.email.trim();
     const subject = formData.subject.trim();
     const message = formData.message.trim();
-    const body = [`Name: ${name}`, `Email: ${email}`, "", message].join("\n");
-    const query = new URLSearchParams({ subject, body });
-
-    setNotice({
-      type: "info",
-      message:
-        "Your device may open an email draft. Review it and send it from your email app; this website does not deliver messages. If no app opens, use the email link above.",
-    });
-    window.location.href = `mailto:${PROFILE_DATA.email}?${query.toString()}`;
+    setSubmitting(true);
+    try {
+      const response = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, email, subject, message }),
+      });
+      if (!response.ok) {
+        const body = await response.json().catch(() => null);
+        setNotice({
+          type: "error",
+          message:
+            body?.error || "Your message could not be sent. Please try again.",
+        });
+        return;
+      }
+      setFormData(INITIAL_FORM);
+      setNotice({
+        type: "info",
+        message: "Thank you. Your message was sent successfully.",
+      });
+    } catch {
+      setNotice({
+        type: "error",
+        message: "Your message could not be sent. Check your connection and try again.",
+      });
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -206,7 +228,7 @@ export default function ContactSection() {
                   Send a message
                 </h3>
                 <p className="mt-1 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
-                  Fill in the details below to prepare an email draft.
+                  Fill in the details below and send your message directly.
                 </p>
               </div>
 
@@ -242,6 +264,7 @@ export default function ContactSection() {
                     maxLength={100}
                     value={formData.name}
                     onChange={handleChange}
+                    disabled={submitting}
                     aria-invalid={Boolean(errors.name)}
                     aria-describedby={errors.name ? "contact-name-error" : undefined}
                     className="mt-1.5 w-full rounded-xl border border-line bg-page px-4 py-3 text-base text-foreground transition duration-200 ease-out focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-500/20"
@@ -272,6 +295,7 @@ export default function ContactSection() {
                     maxLength={254}
                     value={formData.email}
                     onChange={handleChange}
+                    disabled={submitting}
                     aria-invalid={Boolean(errors.email)}
                     aria-describedby={errors.email ? "contact-email-error" : undefined}
                     className="mt-1.5 w-full rounded-xl border border-line bg-page px-4 py-3 text-base text-foreground transition duration-200 ease-out focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-500/20"
@@ -303,6 +327,7 @@ export default function ContactSection() {
                   maxLength={150}
                   value={formData.subject}
                   onChange={handleChange}
+                  disabled={submitting}
                   aria-invalid={Boolean(errors.subject)}
                   aria-describedby={
                     errors.subject ? "contact-subject-error" : undefined
@@ -335,6 +360,7 @@ export default function ContactSection() {
                   maxLength={4000}
                   value={formData.message}
                   onChange={handleChange}
+                  disabled={submitting}
                   aria-invalid={Boolean(errors.message)}
                   aria-describedby={
                     errors.message ? "contact-message-error" : undefined
@@ -359,10 +385,11 @@ export default function ContactSection() {
                   duration: reduceMotion ? 0 : 0.18,
                   ease: "easeOut",
                 }}
-                className="mt-7 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-accent-500 px-6 py-3 text-base font-semibold text-[#03121c] shadow-lg shadow-accent-500/10 transition hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2"
+                disabled={submitting}
+                className="mt-7 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-accent-500 px-6 py-3 text-base font-semibold text-[#03121c] shadow-lg shadow-accent-500/10 transition hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-60"
               >
                 <Send aria-hidden="true" className="h-4 w-4" />
-                Send Message
+                {submitting ? "Sending..." : "Send Message"}
               </motion.button>
             </form>
           </motion.div>

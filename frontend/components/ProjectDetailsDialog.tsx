@@ -36,13 +36,22 @@ function ProjectImage({
   image,
   unavailable,
   onError,
+  index,
+  count,
 }: {
   image: ProjectGalleryImage;
   unavailable: boolean;
   onError: () => void;
+  index: number;
+  count: number;
 }) {
   return (
-    <figure className="w-[82vw] max-w-[32rem] shrink-0 snap-start overflow-hidden rounded-2xl border border-line bg-surface">
+    <figure
+      role="group"
+      aria-roledescription="slide"
+      aria-label={`${index + 1} of ${count}`}
+      className="w-full min-w-0 shrink-0 snap-center overflow-hidden rounded-2xl border border-line bg-surface"
+    >
       <div className="relative aspect-[16/9] w-full bg-slate-950/[0.04] dark:bg-black/20">
         {unavailable ? (
           <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
@@ -59,6 +68,7 @@ function ProjectImage({
             src={image.src}
             alt={image.alt}
             fill
+            unoptimized
             sizes="(min-width: 1024px) 65vw, 94vw"
             className="object-contain p-2"
             onError={onError}
@@ -81,11 +91,7 @@ export default function ProjectDetailsDialog({
 }: ProjectDetailsDialogProps) {
   const reduceMotion = useReducedMotion();
   const [unavailableImages, setUnavailableImages] = useState<string[]>([]);
-  const [galleryScroll, setGalleryScroll] = useState({
-    hasOverflow: false,
-    canScrollLeft: false,
-    canScrollRight: false,
-  });
+  const [currentSlide, setCurrentSlide] = useState(0);
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const galleryRef = useRef<HTMLDivElement>(null);
@@ -139,19 +145,26 @@ export default function ProjectDetailsDialog({
     const galleryElement = galleryRef.current;
     if (!galleryElement) return;
 
-    const maxScrollLeft =
-      galleryElement.scrollWidth - galleryElement.clientWidth;
-    const nextScrollState = {
-      hasOverflow: maxScrollLeft > 1,
-      canScrollLeft: galleryElement.scrollLeft > 1,
-      canScrollRight: galleryElement.scrollLeft < maxScrollLeft - 1,
-    };
-    setGalleryScroll((current) =>
-      current.hasOverflow === nextScrollState.hasOverflow &&
-      current.canScrollLeft === nextScrollState.canScrollLeft &&
-      current.canScrollRight === nextScrollState.canScrollRight
-        ? current
-        : nextScrollState
+    const viewportCenter =
+      galleryElement.getBoundingClientRect().left +
+      galleryElement.clientWidth / 2;
+    const slides = Array.from(galleryElement.children).filter(
+      (child): child is HTMLElement => child instanceof HTMLElement
+    );
+    let closestIndex = 0;
+    let closestDistance = Number.POSITIVE_INFINITY;
+
+    slides.forEach((slide, index) => {
+      const bounds = slide.getBoundingClientRect();
+      const distance = Math.abs(bounds.left + bounds.width / 2 - viewportCenter);
+      if (distance < closestDistance) {
+        closestDistance = distance;
+        closestIndex = index;
+      }
+    });
+
+    setCurrentSlide((current) =>
+      current === closestIndex ? current : closestIndex
     );
   }, []);
 
@@ -173,29 +186,13 @@ export default function ProjectDetailsDialog({
     };
   }, [project, images.length, updateGalleryScroll]);
 
-  const scrollGallery = (direction: -1 | 1) => {
+  const scrollGalleryTo = (index: number) => {
     const galleryElement = galleryRef.current;
     if (!galleryElement) return;
 
+    const targetSlide = galleryElement.children.item(index);
+    if (!(targetSlide instanceof HTMLElement)) return;
     const galleryBounds = galleryElement.getBoundingClientRect();
-    const slides = Array.from(galleryElement.children).filter(
-      (child): child is HTMLElement => child instanceof HTMLElement
-    );
-    const targetSlide =
-      direction > 0
-        ? slides.find(
-            (slide) =>
-              slide.getBoundingClientRect().left > galleryBounds.left + 1
-          )
-        : slides
-            .filter(
-              (slide) =>
-                slide.getBoundingClientRect().left < galleryBounds.left - 1
-            )
-            .pop();
-
-    if (!targetSlide) return;
-
     const targetLeft =
       galleryElement.scrollLeft +
       targetSlide.getBoundingClientRect().left -
@@ -204,6 +201,14 @@ export default function ProjectDetailsDialog({
       left: Math.max(0, targetLeft),
       behavior: reduceMotion ? "auto" : "smooth",
     });
+  };
+
+  const scrollGallery = (direction: -1 | 1) => {
+    const targetIndex = Math.max(
+      0,
+      Math.min(images.length - 1, currentSlide + direction)
+    );
+    scrollGalleryTo(targetIndex);
   };
 
   const handleKeyDown = (
@@ -332,7 +337,10 @@ export default function ProjectDetailsDialog({
               )}
 
               {images.length > 0 && (
-                <section aria-labelledby="project-gallery-title">
+                <section
+                  aria-labelledby="project-gallery-title"
+                  className="min-w-0"
+                >
                   <div className="mb-3 flex items-center justify-between gap-3">
                     <h3
                       id="project-gallery-title"
@@ -340,13 +348,21 @@ export default function ProjectDetailsDialog({
                     >
                       Project images
                     </h3>
-                    {galleryScroll.hasOverflow && (
-                      <div className="flex shrink-0 gap-2">
+                    {images.length > 1 && (
+                      <div className="flex shrink-0 items-center gap-3">
+                        <span
+                          aria-live="polite"
+                          aria-atomic="true"
+                          className="text-sm tabular-nums text-muted-foreground"
+                        >
+                          {currentSlide + 1} / {images.length}
+                        </span>
+                        <div className="hidden gap-2 sm:flex">
                         <button
                           type="button"
                           aria-label="Scroll project images left"
                           onClick={() => scrollGallery(-1)}
-                          disabled={!galleryScroll.canScrollLeft}
+                          disabled={currentSlide === 0}
                           className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-line bg-surface text-slate-700 transition hover:border-accent-500/60 hover:text-accent-700 disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 dark:text-slate-200 dark:hover:text-accent-300"
                         >
                           <ChevronLeft aria-hidden="true" className="h-5 w-5" />
@@ -355,7 +371,7 @@ export default function ProjectDetailsDialog({
                           type="button"
                           aria-label="Scroll project images right"
                           onClick={() => scrollGallery(1)}
-                          disabled={!galleryScroll.canScrollRight}
+                          disabled={currentSlide === images.length - 1}
                           className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-line bg-surface text-slate-700 transition hover:border-accent-500/60 hover:text-accent-700 disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 dark:text-slate-200 dark:hover:text-accent-300"
                         >
                           <ChevronRight
@@ -363,24 +379,30 @@ export default function ProjectDetailsDialog({
                             className="h-5 w-5"
                           />
                         </button>
+                        </div>
                       </div>
                     )}
                   </div>
                   <div
                     ref={galleryRef}
                     onScroll={updateGalleryScroll}
-                    tabIndex={0}
+                    tabIndex={images.length > 1 ? 0 : undefined}
+                    role="region"
+                    aria-roledescription="carousel"
                     aria-label={`${project.title} project images`}
-                    className="flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain scroll-smooth pb-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500"
+                    className="flex w-full min-w-0 snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain scroll-smooth pb-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500"
                     style={{
                       scrollBehavior: reduceMotion ? "auto" : "smooth",
                       WebkitOverflowScrolling: "touch",
+                      touchAction: "pan-x pan-y",
                     }}
                   >
-                    {images.map((image) => (
+                    {images.map((image, index) => (
                       <ProjectImage
                         key={image.id}
                         image={image}
+                        index={index}
+                        count={images.length}
                         unavailable={unavailableImages.includes(image.id)}
                         onError={() =>
                           setUnavailableImages((current) =>

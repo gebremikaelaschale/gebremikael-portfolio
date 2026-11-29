@@ -1,0 +1,86 @@
+[data-admin-typography] {
+  width: 100%;
+  min-width: 0;
+  font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  letter-spacing: 0;
+  overflow-wrap: break-word;
+}
+
+[data-admin-typography] h1 {
+  font-family: var(--font-display), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  font-size: clamp(1.25rem, 1.12rem + 0.55vw, 1.625rem);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+}
+
+[data-admin-typography] h2 {
+  font-family: var(--font-display), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  font-size: clamp(1.125rem, 1.04rem + 0.45vw, 1.375rem);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.025em;
+  overflow-wrap: anywhere;
+}
+
+[data-admin-typography] h3 {
+  font-size: clamp(1rem, 0.95rem + 0.25vw, 1.125rem);
+  font-weight: 650;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+[data-admin-typography] :is(p, li, label) {
+  line-height: 1.55;
+}
+
+[data-admin-typography] .text-xs {
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
+[data-admin-typography] .text-sm {
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+[data-admin-typography] .text-base {
+  font-size: 1rem;
+  line-height: 1.55;
+}
+
+[data-admin-typography] label {
+  letter-spacing: 0.01em;
+}
+
+[data-admin-typography] :is(button, input, select, textarea) {
+  max-width: 100%;
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  letter-spacing: normal;
+}
+
+[data-admin-typography] button {
+  overflow-wrap: anywhere;
+}
+
+[data-admin-typography] :is(input, select, textarea) {
+  min-width: 0;
+}
+
+[data-admin-typography] textarea {
+  overflow-wrap: anywhere;
+}
+
+[data-admin-typography] .tabular-nums,
+[data-admin-typography] input[name="sort_order"],
+[data-admin-typography] input[name="experience_order"],
+[data-admin-typography] input[name="created_at"],
+[data-admin-typography] input[type="number"],
+[data-admin-typography] time {
+  font-variant-numeric: tabular-nums;
+}

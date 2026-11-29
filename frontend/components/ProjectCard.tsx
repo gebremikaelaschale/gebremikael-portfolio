@@ -27,7 +27,7 @@ interface ProjectCardProps {
 
 export default function ProjectCard({ project, index }: ProjectCardProps) {
   const reduceMotion = useReducedMotion();
-  const CategoryIcon = CATEGORY_ICONS[project.category];
+  const CategoryIcon = CATEGORY_ICONS[project.category] ?? Code2;
   const [open, setOpen] = useState(false);
   const [failedImage, setFailedImage] = useState<string | null>(null);
   const cardPhotos = [
@@ -70,6 +70,7 @@ export default function ProjectCard({ project, index }: ProjectCardProps) {
               src={cardPhoto.src}
               alt={cardPhoto.alt}
               fill
+              unoptimized
               sizes="(min-width: 1280px) 30vw, (min-width: 768px) 45vw, 94vw"
               className="object-cover transition duration-500 motion-safe:group-hover:scale-[1.03]"
               onError={() => setFailedImage(cardPhoto.src)}

@@ -5,9 +5,7 @@ import { motion, useReducedMotion } from "framer-motion";
 import {
   Award,
   CalendarDays,
-  ExternalLink,
   FileImage,
-  FileText,
   GraduationCap,
   MapPin,
 } from "lucide-react";
@@ -24,6 +22,13 @@ import EducationDetailsDialog, {
 import EducationPhotoDialog from "@/components/EducationPhotoDialog";
 import CertificateDetailsDialog from "@/components/CertificateDetailsDialog";
 import SectionHeading from "@/components/SectionHeading";
+
+interface EducationSectionProps {
+  education?: typeof EDUCATION_LIST;
+  priorEducation?: typeof PRIOR_EDUCATION;
+  priorEducationMedia?: typeof PRIOR_EDUCATION_MEDIA;
+  certificates?: typeof CERTIFICATES;
+}
 
 function CertificateCard({ certificate }: { certificate: CertificateItem }) {
   const [open, setOpen] = useState(false);
@@ -47,7 +52,9 @@ function CertificateCard({ certificate }: { certificate: CertificateItem }) {
           {certificate.note}
         </p>
 
-        {certificate.image && (
+        {(certificate.image ||
+          certificate.gallery?.length ||
+          certificate.document) && (
           <button
             ref={buttonRef}
             type="button"
@@ -61,18 +68,6 @@ function CertificateCard({ certificate }: { certificate: CertificateItem }) {
           </button>
         )}
 
-        {!certificate.image && certificate.document && (
-          <a
-            href={certificate.document.href}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-xl border border-accent-500/35 bg-accent-500/[0.07] px-3.5 py-2 text-sm font-semibold text-accent-800 transition hover:border-accent-500/70 hover:bg-accent-500/[0.14] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-400 dark:text-accent-300"
-          >
-            <FileText aria-hidden="true" className="h-4 w-4" />
-            {certificate.document.label}
-            <ExternalLink aria-hidden="true" className="h-4 w-4" />
-          </a>
-        )}
       </article>
       <CertificateDetailsDialog
         certificate={open ? certificate : null}
@@ -117,12 +112,17 @@ function EducationPhotoButton({
   );
 }
 
-export default function EducationSection() {
+export default function EducationSection({
+  education = EDUCATION_LIST,
+  priorEducation = PRIOR_EDUCATION,
+  priorEducationMedia = PRIOR_EDUCATION_MEDIA,
+  certificates = CERTIFICATES,
+}: EducationSectionProps) {
   const reduceMotion = useReducedMotion();
   const [showCertificates, setShowCertificates] = useState(false);
   const [showAcademicDetails, setShowAcademicDetails] = useState(false);
   const detailsButtonRef = useRef<HTMLButtonElement>(null);
-  const university = EDUCATION_LIST[0];
+  const university = education[0] ?? EDUCATION_LIST[0];
 
   const closeAcademicDetails = useCallback(
     () => setShowAcademicDetails(false),
@@ -259,8 +259,8 @@ export default function EducationSection() {
           </h3>
 
           <div className="mt-5 grid grid-cols-1 gap-5 md:grid-cols-2">
-            {PRIOR_EDUCATION.map((record, index) => {
-              const mediaSet = PRIOR_EDUCATION_MEDIA[record.id];
+            {priorEducation.map((record, index) => {
+                const mediaSet = priorEducationMedia[record.id];
 
               return (
                 <motion.article
@@ -317,7 +317,7 @@ export default function EducationSection() {
             Certificates
           </h3>
           <div className="mt-4 grid grid-cols-1 gap-5 md:grid-cols-3">
-            {CERTIFICATES.map((certificate) => (
+            {certificates.map((certificate) => (
               <CertificateCard key={certificate.id} certificate={certificate} />
             ))}
           </div>

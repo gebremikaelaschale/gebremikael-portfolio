@@ -49,12 +49,13 @@ export default function RootLayout({
     <html
       lang="en"
       className="dark theme-initializing"
+      data-scroll-behavior="smooth"
       suppressHydrationWarning
     >
       <head>
         <Script
           id="theme-preference"
-          strategy="beforeInteractive"
+          strategy="afterInteractive"
           dangerouslySetInnerHTML={{
             __html: `try {
   const savedTheme = localStorage.getItem("portfolio-theme");

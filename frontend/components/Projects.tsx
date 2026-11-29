@@ -6,6 +6,10 @@ import { PROJECTS, type ProjectItem } from "@/data/projects";
 import SectionHeading from "@/components/SectionHeading";
 import ProjectCard from "@/components/ProjectCard";
 
+interface ProjectsProps {
+  projects?: typeof PROJECTS;
+}
+
 type FilterCategory = "All" | ProjectItem["category"];
 
 const CATEGORIES: FilterCategory[] = [
@@ -15,14 +19,14 @@ const CATEGORIES: FilterCategory[] = [
   "Machine Learning",
 ];
 
-export default function Projects() {
+export default function Projects({ projects = PROJECTS }: ProjectsProps) {
   const reduceMotion = useReducedMotion();
   const [selectedCategory, setSelectedCategory] = useState<FilterCategory>("All");
 
   const filteredProjects =
     selectedCategory === "All"
-      ? PROJECTS
-      : PROJECTS.filter((project) => project.category === selectedCategory);
+      ? projects
+      : projects.filter((project) => project.category === selectedCategory);
 
   return (
     <section

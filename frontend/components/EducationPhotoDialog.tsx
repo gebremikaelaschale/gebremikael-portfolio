@@ -12,6 +12,7 @@ import {
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { FileImage, FileText, X } from "lucide-react";
 import type { EducationMediaItem } from "@/data/portfolio";
+import HorizontalCarousel from "@/components/HorizontalCarousel";
 
 interface EducationPhotoDialogProps {
   open: boolean;
@@ -86,6 +87,60 @@ export default function EducationPhotoDialog({
     );
   }, []);
 
+  const mediaSlides = photos.map((photo) => {
+    const imageSrc = unavailablePhotos.includes(photo.id) ? null : photo.src;
+    const Icon = photo.kind === "document" ? FileText : FileImage;
+    const isPdf = Boolean(imageSrc && /\.pdf(?:$|[?#])/i.test(imageSrc));
+
+    return {
+      id: photo.id,
+      content: (
+        <figure className="overflow-hidden rounded-2xl border border-line bg-surface">
+          <div className="relative aspect-[3/4] max-h-[58dvh] w-full bg-slate-950/[0.04] dark:bg-black/20">
+            {!imageSrc ? (
+              <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
+                <span className="flex h-14 w-14 items-center justify-center rounded-2xl border border-accent-500/25 bg-accent-500/[0.08] text-accent-500">
+                  <Icon aria-hidden="true" className="h-7 w-7" />
+                </span>
+                <p className="text-sm font-semibold text-slate-900 dark:text-white">
+                  {photo.title}
+                </p>
+                <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+                  {photo.filename} is not available yet. Upload it in the admin
+                  dashboard to enable this preview.
+                </p>
+              </div>
+            ) : isPdf ? (
+              <iframe
+                src={imageSrc}
+                title={`${photo.title} document preview`}
+                className="absolute inset-0 h-full w-full border-0 bg-white"
+              />
+            ) : (
+              <Image
+                src={imageSrc}
+                alt={photo.alt}
+                fill
+                unoptimized
+                sizes="(min-width: 1024px) 40vw, 90vw"
+                className="object-contain p-2"
+                onError={() => markImageUnavailable(photo.id)}
+              />
+            )}
+          </div>
+          <figcaption className="border-t border-line px-4 py-3">
+            <p className="text-sm font-semibold text-slate-900 dark:text-white">
+              {photo.title}
+            </p>
+            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+              {photo.filename}
+            </p>
+          </figcaption>
+        </figure>
+      ),
+    };
+  });
+
   if (!portalTarget) return null;
 
   return createPortal(
@@ -145,63 +200,16 @@ export default function EducationPhotoDialog({
             </header>
 
             <div className="overflow-y-auto p-4 sm:p-6">
-              <div
-                className={
-                  photos.length > 1
-                    ? "grid grid-cols-1 gap-5 lg:grid-cols-2"
-                    : "mx-auto grid max-w-3xl grid-cols-1 gap-5"
-                }
-              >
-                {photos.map((photo) => {
-                  const imageSrc = unavailablePhotos.includes(photo.id)
-                    ? null
-                    : photo.src;
-                  const Icon =
-                    photo.kind === "document" ? FileText : FileImage;
-
-                  return (
-                    <figure
-                      key={photo.id}
-                      className="overflow-hidden rounded-2xl border border-line bg-surface"
-                    >
-                      <div className="relative aspect-[3/4] max-h-[58dvh] w-full bg-slate-950/[0.04] dark:bg-black/20">
-                        {!imageSrc ? (
-                          <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
-                            <span className="flex h-14 w-14 items-center justify-center rounded-2xl border border-accent-500/25 bg-accent-500/[0.08] text-accent-500">
-                              <Icon aria-hidden="true" className="h-7 w-7" />
-                            </span>
-                            <p className="text-sm font-semibold text-slate-900 dark:text-white">
-                              {photo.title}
-                            </p>
-                            <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-                              {photo.filename} is not available yet. Add it to
-                              public/assets and set its src in
-                              PRIOR_EDUCATION_MEDIA to display this photo.
-                            </p>
-                          </div>
-                        ) : (
-                          <Image
-                            src={imageSrc}
-                            alt={photo.alt}
-                            fill
-                            sizes="(min-width: 1024px) 40vw, 90vw"
-                            className="object-contain p-2"
-                            onError={() => markImageUnavailable(photo.id)}
-                          />
-                        )}
-                      </div>
-                      <figcaption className="border-t border-line px-4 py-3">
-                        <p className="text-sm font-semibold text-slate-900 dark:text-white">
-                          {photo.title}
-                        </p>
-                        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                          {photo.filename}
-                        </p>
-                      </figcaption>
-                    </figure>
-                  );
-                })}
-              </div>
+              {mediaSlides.length ? (
+                <HorizontalCarousel
+                  label={`${title} education media`}
+                  items={mediaSlides}
+                />
+              ) : (
+                <p className="rounded-xl border border-dashed border-line p-6 text-center text-sm text-muted-foreground">
+                  No education media has been added yet.
+                </p>
+              )}
             </div>
           </motion.div>
         </motion.div>

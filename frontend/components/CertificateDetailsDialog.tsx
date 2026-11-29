@@ -11,6 +11,8 @@ import {
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ExternalLink, FileImage, FileText, X } from "lucide-react";
 import type { CertificateItem } from "@/data/certificates";
+import type { ProjectGalleryImage } from "@/data/projects";
+import HorizontalCarousel from "@/components/HorizontalCarousel";
 
 interface CertificateDetailsDialogProps {
   certificate: CertificateItem | null;
@@ -31,9 +33,82 @@ export default function CertificateDetailsDialog({
 }: CertificateDetailsDialogProps) {
   const reduceMotion = useReducedMotion();
   const [unavailableImage, setUnavailableImage] = useState<string | null>(null);
+  const [unavailableImages, setUnavailableImages] = useState<string[]>([]);
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const portalTarget = typeof document === "undefined" ? null : document.body;
+  const legacyPdf =
+    certificate?.image && /\.pdf(?:$|[?#])/i.test(certificate.image)
+      ? certificate.image
+      : null;
+  const images: ProjectGalleryImage[] = certificate
+    ? [
+        ...(certificate.image && !legacyPdf && certificate.gallery?.length
+          ? [
+              {
+                id: `${certificate.id}-cover`,
+                src: certificate.image,
+                alt:
+                  certificate.imageAlt ??
+                  `${certificate.title} certificate`,
+                caption: "Certificate cover",
+              },
+            ]
+          : []),
+        ...(certificate.gallery ?? []),
+      ]
+    : [];
+  const imageSlides = certificate
+    ? images.map((image, index) => {
+        const isUnavailable = unavailableImages.includes(image.id);
+        const isPdf = /\.pdf(?:$|[?#])/i.test(image.src);
+        return {
+          id: image.id,
+          content: (
+            <figure className="overflow-hidden rounded-2xl border border-line bg-surface">
+              <div className="relative mx-auto aspect-[3/4] max-h-[62dvh] w-full max-w-2xl bg-slate-950/[0.04] dark:bg-black/20">
+                {isUnavailable ? (
+                  <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
+                    <FileImage
+                      aria-hidden="true"
+                      className="h-8 w-8 text-accent-500"
+                    />
+                    <p className="text-sm text-slate-700 dark:text-slate-300">
+                      This certificate image could not be loaded.
+                    </p>
+                  </div>
+                ) : isPdf ? (
+                  <iframe
+                    src={image.src}
+                    title={`${certificate.title} document preview`}
+                    className="absolute inset-0 h-full w-full border-0 bg-white"
+                  />
+                ) : (
+                  <Image
+                    src={image.src}
+                    alt={image.alt}
+                    fill
+                    unoptimized
+                    sizes="(min-width: 768px) 672px, 94vw"
+                    className="object-contain p-2"
+                    onError={() =>
+                      setUnavailableImages((current) =>
+                        current.includes(image.id)
+                          ? current
+                          : [...current, image.id],
+                      )
+                    }
+                  />
+                )}
+              </div>
+              <figcaption className="border-t border-line px-4 py-3 text-sm text-slate-700 dark:text-slate-300">
+                {image.caption || `${certificate.title} image ${index + 1}`}
+              </figcaption>
+            </figure>
+          ),
+        };
+      })
+    : [];
 
   useEffect(() => {
     if (!certificate) return;
@@ -137,10 +212,17 @@ export default function CertificateDetailsDialog({
                 {certificate.note}
               </p>
 
-              {certificate.image && (
+              {certificate.image &&
+                (!certificate.gallery?.length || legacyPdf) && (
                 <figure className="overflow-hidden rounded-2xl border border-line bg-surface">
                   <div className="relative mx-auto aspect-[3/4] max-h-[62dvh] w-full max-w-2xl bg-slate-950/[0.04] dark:bg-black/20">
-                    {unavailableImage === certificate.image ? (
+                    {/\.pdf(?:$|[?#])/i.test(certificate.image) ? (
+                      <iframe
+                        src={certificate.image}
+                        title={`${certificate.title} document preview`}
+                        className="absolute inset-0 h-full w-full border-0 bg-white"
+                      />
+                    ) : unavailableImage === certificate.image ? (
                       <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
                         <FileImage
                           aria-hidden="true"
@@ -159,6 +241,7 @@ export default function CertificateDetailsDialog({
                           `${certificate.title} certificate`
                         }
                         fill
+                        unoptimized
                         sizes="(min-width: 768px) 672px, 94vw"
                         className="object-contain p-2"
                         onError={() =>
@@ -170,34 +253,55 @@ export default function CertificateDetailsDialog({
                 </figure>
               )}
 
-              {certificate.document && (
-                <a
-                  href={certificate.document.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex min-h-14 items-center justify-between gap-4 rounded-xl border border-accent-500/30 bg-accent-500/[0.07] px-4 py-3 text-accent-800 transition hover:border-accent-500/70 hover:bg-accent-500/[0.14] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-400 dark:text-accent-300"
-                >
-                  <span className="flex min-w-0 items-center gap-3">
-                    <FileText
-                      aria-hidden="true"
-                      className="h-5 w-5 shrink-0"
-                    />
-                    <span className="min-w-0">
-                      <span className="block font-semibold">
-                        {certificate.document.label}
-                      </span>
-                      {certificate.document.filename && (
-                        <span className="mt-0.5 block truncate text-sm opacity-80">
-                          {certificate.document.filename}
-                        </span>
-                      )}
-                    </span>
-                  </span>
-                  <ExternalLink
-                    aria-hidden="true"
-                    className="h-4 w-4 shrink-0"
+              {imageSlides.length > 0 && (
+                <section aria-label="Certificate images" className="min-w-0">
+                  <HorizontalCarousel
+                    label={`${certificate.title} certificate images`}
+                    items={imageSlides}
                   />
-                </a>
+                </section>
+              )}
+
+              {certificate.document && (
+                <div className="space-y-3">
+                  {(
+                    /\.pdf(?:$|[?#])/i.test(certificate.document.href) ||
+                    /\.pdf$/i.test(certificate.document.filename ?? "")
+                  ) && (
+                    <iframe
+                      src={certificate.document.href}
+                      title={`${certificate.title} document preview`}
+                      className="h-[62dvh] w-full rounded-2xl border border-line bg-white"
+                    />
+                  )}
+                  <a
+                    href={certificate.document.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex min-h-14 items-center justify-between gap-4 rounded-xl border border-accent-500/30 bg-accent-500/[0.07] px-4 py-3 text-accent-800 transition hover:border-accent-500/70 hover:bg-accent-500/[0.14] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-400 dark:text-accent-300"
+                  >
+                    <span className="flex min-w-0 items-center gap-3">
+                      <FileText
+                        aria-hidden="true"
+                        className="h-5 w-5 shrink-0"
+                      />
+                      <span className="min-w-0">
+                        <span className="block font-semibold">
+                          {certificate.document.label}
+                        </span>
+                        {certificate.document.filename && (
+                          <span className="mt-0.5 block truncate text-sm opacity-80">
+                            {certificate.document.filename}
+                          </span>
+                        )}
+                      </span>
+                    </span>
+                    <ExternalLink
+                      aria-hidden="true"
+                      className="h-4 w-4 shrink-0"
+                    />
+                  </a>
+                </div>
               )}
             </div>
           </motion.div>

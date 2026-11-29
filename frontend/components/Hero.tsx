@@ -30,12 +30,14 @@ const ENTRANCE_EASE = [0.22, 1, 0.36, 1] as const;
 
 interface HeroProps {
   profileImageSrc?: string;
+  profile?: typeof PROFILE_DATA;
+  technologies?: typeof HERO_TECHNOLOGIES;
 }
 
-export default function Hero({ profileImageSrc }: HeroProps) {
+export default function Hero({ profileImageSrc, profile = PROFILE_DATA, technologies = HERO_TECHNOLOGIES }: HeroProps) {
   const reduceMotion = useReducedMotion();
-  const nameParts = PROFILE_DATA.name.split(" ");
-  const familyName = nameParts.pop() ?? PROFILE_DATA.name;
+  const nameParts = profile.name.split(" ");
+  const familyName = nameParts.pop() ?? profile.name;
   const givenNames = nameParts.join(" ");
   const reveal: Variants = {
     hidden: reduceMotion ? { opacity: 1, y: 0 } : { opacity: 0, y: 14 },
@@ -156,7 +158,7 @@ export default function Hero({ profileImageSrc }: HeroProps) {
                 variants={reveal}
                 className="mt-3 max-w-[35rem] text-[15px] leading-[1.4] text-muted-foreground sm:text-base"
               >
-                {PROFILE_DATA.heroSummary}
+                {profile.heroSummary}
               </motion.p>
 
               <motion.div
@@ -165,7 +167,7 @@ export default function Hero({ profileImageSrc }: HeroProps) {
               >
                 <span className="inline-flex items-center gap-1.5 text-accent-300">
                   <MapPin aria-hidden="true" className="h-4 w-4" />
-                  {PROFILE_DATA.location}
+                  {profile.location}
                 </span>
                 <span aria-hidden="true" className="text-accent-400/70">
                   •
@@ -189,7 +191,7 @@ export default function Hero({ profileImageSrc }: HeroProps) {
                   <ArrowRight aria-hidden="true" className="h-4 w-4" />
                 </motion.a>
                 <motion.a
-                  href={PROFILE_DATA.cvPath}
+                  href={profile.cvPath}
                   download
                   whileHover={reduceMotion ? undefined : { y: -2 }}
                   whileTap={reduceMotion ? undefined : { scale: 0.98 }}
@@ -215,7 +217,7 @@ export default function Hero({ profileImageSrc }: HeroProps) {
                         href={item.href}
                         target={external ? "_blank" : undefined}
                         rel={external ? "noopener noreferrer" : undefined}
-                        aria-label={`${item.label}${item.id === "email" ? ` ${item.value ?? PROFILE_DATA.email}` : ""}${external ? " (opens in a new tab)" : ""}`}
+                        aria-label={`${item.label}${item.id === "email" ? ` ${item.value ?? profile.email}` : ""}${external ? " (opens in a new tab)" : ""}`}
                         className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-accent-400/50 bg-surface/85 text-foreground transition hover:border-accent-400 hover:bg-accent-400/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-400"
                       >
                         <ContactIcon
@@ -283,7 +285,7 @@ export default function Hero({ profileImageSrc }: HeroProps) {
                 <div className="pointer-events-none absolute bottom-0 left-1/2 top-[-9%] z-10 w-[80%] -translate-x-1/2">
                   <ProfilePortrait
                     src={profileImageSrc}
-                    alt={PROFILE_DATA.name}
+                    alt={profile.name}
                   />
                 </div>
               </div>
@@ -318,7 +320,7 @@ export default function Hero({ profileImageSrc }: HeroProps) {
                     className="hero-tech-marquee__group m-0 flex shrink-0 list-none flex-nowrap items-center gap-2 p-0 pr-2"
                     key={copy}
                   >
-                    {HERO_TECHNOLOGIES.map((technology) => (
+                    {technologies.filter((technology) => technology.inTechStackStrip).map((technology) => (
                       <li
                         key={technology.id}
                         className="hero-tech-badge inline-flex min-h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-xl border px-3.5 py-2 text-xs font-medium transition sm:text-[13px]"

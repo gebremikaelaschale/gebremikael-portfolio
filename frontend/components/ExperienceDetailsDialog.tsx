@@ -9,6 +9,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
 } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import HorizontalCarousel from "@/components/HorizontalCarousel";
 import {
   Building2,
   ExternalLink,
@@ -21,6 +22,7 @@ import type { ExperienceItem } from "@/data/experience";
 interface ExperienceDetailsDialogProps {
   experience: ExperienceItem | null;
   onClose: () => void;
+  onExitComplete: () => void;
 }
 
 function getFocusableElements(container: HTMLElement | null) {
@@ -32,6 +34,7 @@ function getFocusableElements(container: HTMLElement | null) {
 export default function ExperienceDetailsDialog({
   experience,
   onClose,
+  onExitComplete,
 }: ExperienceDetailsDialogProps) {
   const reduceMotion = useReducedMotion();
   const [unavailablePhotos, setUnavailablePhotos] = useState<string[]>([]);
@@ -101,7 +104,7 @@ export default function ExperienceDetailsDialog({
   if (!portalTarget) return null;
 
   return createPortal(
-    <AnimatePresence>
+    <AnimatePresence onExitComplete={onExitComplete}>
       {experience && (
         <motion.div
           key={experience.id}
@@ -234,54 +237,55 @@ export default function ExperienceDetailsDialog({
                   >
                     Photos
                   </h3>
-                  <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-                    {photos.map((photo) => {
+                  <HorizontalCarousel
+                    label={`${experience.organization} experience photos`}
+                    items={photos.map((photo) => {
                       const photoKey = `${experience.id}:${photo.id}`;
-                      return (
-                        <figure
-                          key={photo.id}
-                          className="overflow-hidden rounded-2xl border border-line bg-surface"
-                        >
-                          <div className="relative aspect-[4/3] bg-slate-950/[0.04] dark:bg-black/20">
-                            {unavailablePhotos.includes(photoKey) ? (
-                              <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
-                                <FileImage
-                                  aria-hidden="true"
-                                  className="h-8 w-8 text-accent-500"
+                      return {
+                        id: photo.id,
+                        content: (
+                          <figure className="overflow-hidden rounded-2xl border border-line bg-surface">
+                            <div className="relative aspect-[4/3] bg-slate-950/[0.04] dark:bg-black/20">
+                              {unavailablePhotos.includes(photoKey) ? (
+                                <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
+                                  <FileImage
+                                    aria-hidden="true"
+                                    className="h-8 w-8 text-accent-500"
+                                  />
+                                  <p className="text-sm text-slate-600 dark:text-slate-400">
+                                    {photo.filename} is not available.
+                                  </p>
+                                </div>
+                              ) : (
+                                <Image
+                                  src={photo.src}
+                                  alt={photo.alt}
+                                  fill
+                                  sizes="(min-width: 640px) 80vw, 90vw"
+                                  className="object-contain p-2"
+                                  onError={() =>
+                                    setUnavailablePhotos((current) =>
+                                      current.includes(photoKey)
+                                        ? current
+                                        : [...current, photoKey]
+                                    )
+                                  }
                                 />
-                                <p className="text-sm text-slate-600 dark:text-slate-400">
-                                  {photo.filename} is not available.
-                                </p>
-                              </div>
-                            ) : (
-                              <Image
-                                src={photo.src}
-                                alt={photo.alt}
-                                fill
-                                sizes="(min-width: 640px) 45vw, 90vw"
-                                className="object-contain p-2"
-                                onError={() =>
-                                  setUnavailablePhotos((current) =>
-                                    current.includes(photoKey)
-                                      ? current
-                                      : [...current, photoKey]
-                                  )
-                                }
-                              />
-                            )}
-                          </div>
-                          <figcaption className="border-t border-line px-4 py-3">
-                            <p className="text-sm font-semibold text-slate-900 dark:text-white">
-                              {photo.title}
-                            </p>
-                            <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
-                              {photo.filename}
-                            </p>
-                          </figcaption>
-                        </figure>
-                      );
+                              )}
+                            </div>
+                            <figcaption className="border-t border-line px-4 py-3">
+                              <p className="text-sm font-semibold text-slate-900 dark:text-white">
+                                {photo.title}
+                              </p>
+                              <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+                                {photo.filename}
+                              </p>
+                            </figcaption>
+                          </figure>
+                        ),
+                      };
                     })}
-                  </div>
+                  />
                 </section>
               )}
 

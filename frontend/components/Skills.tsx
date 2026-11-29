@@ -28,6 +28,10 @@ import {
   staggerContainerVariants,
 } from "@/lib/animations";
 
+interface SkillsProps {
+  categories?: typeof SKILL_CATEGORIES;
+}
+
 const CATEGORY_ICONS: Record<
   (typeof SKILL_CATEGORIES)[number]["title"],
   LucideIcon
@@ -40,7 +44,7 @@ const CATEGORY_ICONS: Record<
   "Mobile Development": Smartphone,
 };
 
-export default function Skills() {
+export default function Skills({ categories = SKILL_CATEGORIES }: SkillsProps) {
   const reduceMotion = useReducedMotion();
   const [selectedTechnology, setSelectedTechnology] =
     useState<TechnologyProfile | null>(null);
@@ -73,7 +77,7 @@ export default function Skills() {
           variants={staggerContainerVariants}
           className="grid grid-cols-1 items-start gap-5 md:grid-cols-2"
         >
-          {SKILL_CATEGORIES.map((group, index) => {
+          {categories.map((group, index) => {
             const CategoryIcon = CATEGORY_ICONS[group.title];
             const selectedInGroup =
               selectedTechnology?.category === group.id

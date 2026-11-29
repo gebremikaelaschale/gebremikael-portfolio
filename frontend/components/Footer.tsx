@@ -6,12 +6,16 @@ import {
   PROFILE_SOCIAL_LINKS,
 } from "@/data/portfolio";
 
-export default async function Footer() {
+interface FooterProps {
+  profile?: typeof PROFILE_DATA;
+}
+
+export default async function Footer({ profile = PROFILE_DATA }: FooterProps) {
   "use cache";
 
   const year = new Date().getFullYear();
-  const phoneNumber = PROFILE_DATA.phone.replace(/\s+/g, "");
-  const mapsHref = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(PROFILE_DATA.location)}`;
+  const phoneNumber = profile.phone.replace(/\s+/g, "");
+  const mapsHref = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(profile.location)}`;
 
   return (
     <footer className="border-t border-line bg-footer pt-12 pb-[calc(3rem+env(safe-area-inset-bottom))] text-slate-700 dark:text-slate-300">
@@ -23,11 +27,11 @@ export default async function Footer() {
                 <Code2 aria-hidden="true" className="h-5 w-5" />
               </span>
               <p className="min-w-0 break-words text-lg font-bold text-slate-950 dark:text-white sm:text-xl">
-                {PROFILE_DATA.fullName}
+                {profile.fullName}
               </p>
             </div>
             <p className="mt-4 min-w-0 break-words text-sm leading-relaxed font-medium text-slate-700 dark:text-slate-300 sm:text-[15px]">
-              {PROFILE_DATA.roleLabel}
+              {profile.roleLabel}
             </p>
             <p className="mt-1 min-w-0 max-w-sm break-words text-sm leading-relaxed text-slate-600 dark:text-slate-400">
               Building scalable mobile applications and modern web solutions.
@@ -46,7 +50,7 @@ export default async function Footer() {
                     href={item.href}
                     target={external ? "_blank" : undefined}
                     rel={external ? "noopener noreferrer" : undefined}
-                    aria-label={`${item.label}${item.id === "email" ? ` ${item.value ?? PROFILE_DATA.email}` : ""}${external ? " (opens in a new tab)" : ""}`}
+                    aria-label={`${item.label}${item.id === "email" ? ` ${item.value ?? profile.email}` : ""}${external ? " (opens in a new tab)" : ""}`}
                     className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-accent-500/50 bg-surface transition hover:border-accent-500 hover:bg-accent-500/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500"
                   >
                     <ContactIcon
@@ -90,14 +94,14 @@ export default async function Footer() {
             <ul className="space-y-2.5 sm:space-y-3">
               <li>
                 <a
-                  href={`mailto:${PROFILE_DATA.email}`}
+                  href={`mailto:${profile.email}`}
                   className="inline-flex min-h-11 min-w-0 items-center gap-3 text-sm transition-colors hover:text-[#008f86] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00d8c8] dark:hover:text-[#00d8c8] sm:text-[15px]"
                 >
                   <Mail
                     aria-hidden="true"
                     className="h-4 w-4 shrink-0 text-[#008f86] dark:text-[#00d8c8]"
                   />
-                  <span className="min-w-0 break-all">{PROFILE_DATA.email}</span>
+                  <span className="min-w-0 break-all">{profile.email}</span>
                 </a>
               </li>
               <li>
@@ -123,7 +127,7 @@ export default async function Footer() {
                     aria-hidden="true"
                     className="h-4 w-4 shrink-0 text-[#008f86] dark:text-[#00d8c8]"
                   />
-                  <span className="min-w-0 break-words">{PROFILE_DATA.location}</span>
+                  <span className="min-w-0 break-words">{profile.location}</span>
                 </a>
               </li>
             </ul>
@@ -132,7 +136,7 @@ export default async function Footer() {
 
         <div className="flex flex-col items-center justify-between gap-4 pt-6 text-xs sm:flex-row sm:text-sm">
           <p className="min-w-0 break-words text-center sm:text-left">
-            &copy; {year} {PROFILE_DATA.fullName}. All rights reserved.
+            &copy; {year} {profile.fullName}. All rights reserved.
           </p>
           <a
             href="#home"

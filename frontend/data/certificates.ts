@@ -1,3 +1,5 @@
+import type { ProjectGalleryImage } from "@/data/projects";
+
 export interface CertificateDocument {
   href: string;
   label: string;
@@ -11,6 +13,7 @@ export interface CertificateItem {
   note: string;
   image?: string;
   imageAlt?: string;
+  gallery?: ProjectGalleryImage[];
   document?: CertificateDocument;
 }
 

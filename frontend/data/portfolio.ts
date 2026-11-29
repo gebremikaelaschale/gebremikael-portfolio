@@ -1,4 +1,5 @@
 export interface EducationItem {
+  id?: string;
   degree: string;
   institution: string;
   college: string;
@@ -12,6 +13,7 @@ export interface EducationItem {
   completionStatus: string;
   mediumOfInstruction: string;
   verificationContext: string;
+  academicMedia?: EducationMediaItem[];
 }
 
 export interface EducationMediaItem {
@@ -21,6 +23,47 @@ export interface EducationMediaItem {
   src?: string;
   alt: string;
   kind: "photo" | "document";
+}
+
+export function normalizeEducationMedia(value: unknown): EducationMediaItem[] {
+  if (!Array.isArray(value)) return [];
+
+  return value.flatMap((item, index) => {
+    if (typeof item === "string" && item.trim()) {
+      return [
+        {
+          id: `education-media-${index}`,
+          title: item.split("/").filter(Boolean).pop() || `Photo ${index + 1}`,
+          filename: item.split("/").filter(Boolean).pop() || `photo-${index + 1}`,
+          src: item,
+          alt: "",
+          kind: "photo" as const,
+        },
+      ];
+    }
+
+    if (!item || typeof item !== "object") return [];
+    const media = item as Record<string, unknown>;
+    const src = typeof media.src === "string" ? media.src : undefined;
+    const title =
+      typeof media.title === "string" ? media.title : `Education media ${index + 1}`;
+    const filename =
+      typeof media.filename === "string" ? media.filename : title;
+
+    return [
+      {
+        id:
+          typeof media.id === "string" && media.id
+            ? media.id
+            : `education-media-${index}`,
+        title,
+        filename,
+        ...(src ? { src } : {}),
+        alt: typeof media.alt === "string" ? media.alt : title,
+        kind: media.kind === "document" ? "document" as const : "photo" as const,
+      },
+    ];
+  });
 }
 
 export interface PriorEducationMediaSet {

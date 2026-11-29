@@ -5,6 +5,40 @@ export interface ProjectGalleryImage {
   caption?: string;
 }
 
+export function normalizeProjectGallery(value: unknown): ProjectGalleryImage[] {
+  if (!Array.isArray(value)) return [];
+
+  return value.flatMap((item, index) => {
+    if (typeof item === "string" && item.trim()) {
+      return [
+        {
+          id: `project-image-${index}`,
+          src: item,
+          alt: "",
+        },
+      ];
+    }
+
+    if (!item || typeof item !== "object") return [];
+    const image = item as Record<string, unknown>;
+    if (typeof image.src !== "string" || !image.src.trim()) return [];
+
+    return [
+      {
+        id:
+          typeof image.id === "string" && image.id
+            ? image.id
+            : `project-image-${index}`,
+        src: image.src,
+        alt: typeof image.alt === "string" ? image.alt : "",
+        ...(typeof image.caption === "string"
+          ? { caption: image.caption }
+          : {}),
+      },
+    ];
+  });
+}
+
 export interface ProjectItem {
   id: string;
   title: string;
